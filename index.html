@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d0c">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vigia">
+<meta name="format-detection" content="telephone=no">
+<title>Vigia</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script src="/vendor/peerjs.min.js"></script>
+</head>
+<body>
+
+<!-- ================= INÍCIO ================= -->
+<main id="home" class="screen" hidden>
+  <div class="brand"><img src="/icon.svg" alt="" width="44" height="44"><h1>Vigia</h1></div>
+  <p class="lead" id="homeLead">Celular antigo vira câmera de segurança que grava 24 horas. Você assiste ao vivo e volta no tempo pelo iPhone ou iPad.</p>
+  <button class="choice" id="pickCam">
+    <strong>Este é o celular-câmera</strong>
+    <span>Fica em casa, na tomada, gravando o que acontece</span>
+  </button>
+  <button class="choice" id="pickView">
+    <strong>Quero assistir</strong>
+    <span>Ao vivo, gravações, alertas, falar e ligar o flash de longe</span>
+  </button>
+  <button id="homeReset" class="btn ghost small">Resetar tudo neste aparelho</button>
+  <p class="foot">O vídeo vai direto entre os aparelhos e as gravações ficam no celular-câmera. Nada passa por servidor nosso.</p>
+  <p class="foot"><a class="appVer" target="_blank" rel="noopener"></a></p>
+</main>
+
+<!-- ================= CELULAR-CÂMERA ================= -->
+<section id="cam" class="screen" hidden>
+  <div class="camHead"><strong id="camName">Casa</strong><span class="hint" id="camViewers">Ninguém assistindo</span></div>
+  <video id="camPreview" autoplay playsinline muted></video>
+  <div class="camPanel">
+    <div class="status"><span class="dot" id="camDot"></span><span id="camStatus">Iniciando…</span></div>
+    <p class="health" id="camHealth"></p>
+    <div class="creds">
+      <div><small>Código</small><b id="camCode">—</b></div>
+      <div><small>PIN</small><b id="camPin">—</b></div>
+    </div>
+    <button id="camTap" class="btn warn" hidden>Toque aqui para liberar o alto-falante</button>
+    <div class="row">
+      <button id="camShare" class="btn">Enviar acesso</button>
+      <button id="camDim" class="btn">Apagar tela</button>
+    </div>
+    <details class="diag">
+      <summary>O que este aparelho consegue fazer</summary>
+      <ul id="camDiag"></ul>
+      <p class="hint">Dicas: deixe na tomada, tempo de tela no máximo, economia de bateria desligada para o navegador, e não bloqueie a tela (use "Apagar tela").</p>
+    </details>
+    <div class="row">
+      <button id="camNewPin" class="btn ghost">Trocar PIN</button>
+      <button id="camWipe" class="btn ghost">Apagar gravações</button>
+      <button id="camExit" class="btn ghost">Parar câmera</button>
+    </div>
+    <button id="camReset" class="btn ghost danger">Resetar tudo</button>
+    <p class="hint"><a class="appVer" target="_blank" rel="noopener"></a></p>
+  </div>
+  <audio id="camRemoteAudio" autoplay playsinline></audio>
+  <div id="dim" hidden><span class="dot" id="dimDot"></span><p>Toque duas vezes para acender</p></div>
+</section>
+
+<!-- ================= QUEM ASSISTE ================= -->
+<section id="view" class="screen" hidden>
+
+  <!-- lista de câmeras -->
+  <div id="vList" class="vList">
+    <button type="button" class="back" id="viewBack">‹ Início</button>
+    <h2>Suas câmeras</h2>
+    <ul id="camList" class="camList"></ul>
+    <p id="camListEmpty" class="hint">Nenhuma câmera ainda. O código e o PIN aparecem na tela do celular-câmera.</p>
+    <form id="addForm" class="card" autocomplete="off">
+      <h3 id="addTitle">Adicionar câmera</h3>
+      <label>Código<input id="addCode" placeholder="ABCD-2345" autocapitalize="characters" autocorrect="off" spellcheck="false" required></label>
+      <label>PIN<input id="addPin" placeholder="6 números" inputmode="numeric" pattern="[0-9]*" maxlength="6" required></label>
+      <button class="btn primary" type="submit">Conectar</button>
+      <p class="err" id="addErr" role="alert"></p>
+    </form>
+  </div>
+
+  <!-- câmera aberta -->
+  <div id="vCam" class="vCam" hidden>
+    <header class="vHead">
+      <button class="iconBtn" id="camBack" aria-label="Voltar para a lista">‹</button>
+      <div class="vTitle"><strong id="camTitle">Câmera</strong><span><span class="dot" id="liveDot"></span><span id="liveStatus">Conectando…</span></span></div>
+      <span class="badge" id="armBadge" hidden>ARMADO</span>
+      <span id="liveBattery"></span>
+    </header>
+
+    <!-- AO VIVO -->
+    <div class="panel live" data-panel="live">
+      <div class="stage" id="stage">
+        <video id="liveVideo" autoplay playsinline></video>
+        <button id="liveUnmute" class="unmute" hidden>Toque para ouvir o som</button>
+      </div>
+      <div class="side">
+        <div class="controls">
+          <button id="cSwitch" class="ctl" disabled><i>⟲</i><span>Frontal</span></button>
+          <button id="cTorch" class="ctl" disabled><i>ϟ</i><span>Flash</span></button>
+          <button id="cTalk" class="ctl" disabled><i>●</i><span>Falar</span></button>
+          <button id="cSiren" class="ctl" disabled><i>!</i><span>Sirene</span></button>
+          <button id="cArm" class="ctl"><i>◈</i><span>Desarmado</span></button>
+          <button id="cMute" class="ctl"><i>♪</i><span>Som</span></button>
+          <button id="cSnap" class="ctl" disabled><i>▣</i><span>Foto</span></button>
+          <button id="cNight" class="ctl"><i>☾</i><span>Realçar escuro</span></button>
+          <button id="cPip" class="ctl" disabled><i>⧉</i><span>Flutuante</span></button>
+          <button id="cFull" class="ctl"><i>⤢</i><span>Tela cheia</span></button>
+        </div>
+        <label class="slider" id="zoomRow" hidden>Zoom<input id="zoomIn" type="range"></label>
+        <label class="slider" id="expoRow" hidden>Brilho<input id="expoIn" type="range"></label>
+      </div>
+    </div>
+
+    <!-- GRAVAÇÕES -->
+    <div class="panel rec" data-panel="rec" hidden>
+      <div class="pbStage" id="pbStage">
+        <p id="pbEmpty" class="pbEmpty">Toque na linha do tempo ou num atalho abaixo para ver o que a câmera gravou.</p>
+        <div id="pbWrap" hidden>
+          <video id="pbVideo" playsinline controls preload="auto"></video>
+          <div class="pbLoad" id="pbLoad" hidden><span>Baixando da câmera…</span><div class="bar"><i id="pbBar"></i></div></div>
+          <p class="pbMsg" id="pbMsg" hidden></p>
+        </div>
+      </div>
+      <div class="side">
+        <div class="pbBar2">
+          <strong id="pbTime">—</strong>
+        </div>
+        <div class="pbBtns">
+          <button id="pbPrev" class="pbBtn" aria-label="Trecho anterior">⏮</button>
+          <button id="pbBack" class="pbBtn" aria-label="Voltar 10 segundos">−10s</button>
+          <button id="pbRate" class="pbBtn" aria-label="Velocidade">1x</button>
+          <button id="pbFwd" class="pbBtn" aria-label="Avançar 10 segundos">+10s</button>
+          <button id="pbNext" class="pbBtn" aria-label="Próximo trecho">⏭</button>
+          <button id="pbSnap" class="pbBtn" aria-label="Foto deste momento">▣</button>
+          <button id="pbSave" class="pbBtn" aria-label="Salvar vídeo">⬇</button>
+          <button id="pbFull" class="pbBtn" aria-label="Tela cheia">⤢</button>
+        </div>
+        <div class="dayNav">
+          <button id="dayPrev" class="iconBtn" aria-label="Dia anterior">‹</button>
+          <strong id="dayLabel">Hoje</strong>
+          <button id="dayNext" class="iconBtn" aria-label="Próximo dia">›</button>
+        </div>
+        <div class="tl">
+          <div class="tlTrack" id="tlTrack"></div>
+          <span class="tlTip" id="tlTip" hidden></span>
+          <div class="tlHours" id="tlHours"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
+        </div>
+        <div class="seg zoomSeg" aria-label="Zoom da linha do tempo">
+          <button data-zoom="86400000" class="on">24 h</button>
+          <button data-zoom="21600000">6 h</button>
+          <button data-zoom="3600000">1 h</button>
+        </div>
+        <p class="hint" id="tlSummary">—</p>
+        <div class="agos">
+          <span class="hint">Voltar</span>
+          <button data-ago="5">5 min</button>
+          <button data-ago="30">30 min</button>
+          <button data-ago="60">1 h</button>
+          <button data-ago="300">5 h</button>
+          <button data-ago="720">12 h</button>
+        </div>
+        <label class="goAt">Ir para dia e hora<input type="datetime-local" id="goAt"></label>
+      </div>
+    </div>
+
+    <!-- EVENTOS -->
+    <div class="panel events" data-panel="events" hidden>
+      <div class="seg">
+        <button data-evf="all" class="on">Tudo</button>
+        <button data-evf="motion">Movimento</button>
+        <button data-evf="sound">Barulho</button>
+      </div>
+      <ul id="evList" class="evList"></ul>
+    </div>
+
+    <!-- AJUSTES -->
+    <div class="panel settings" data-panel="settings" hidden>
+      <section class="card">
+        <h3>Câmera</h3>
+        <label class="field">Nome<input id="sName" maxlength="30"></label>
+        <label class="switch"><span>Alarme armado<small>Com alarme armado, movimento manda alerta com foto</small></span><input type="checkbox" id="sArmed"><i></i></label>
+        <label class="field">Qualidade
+          <select id="sQuality">
+            <option value="economia">Economia (360p, ~150 MB/hora)</option>
+            <option value="normal">Normal (540p, ~260 MB/hora)</option>
+            <option value="alta">Alta (720p, ~550 MB/hora)</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="card">
+        <h3>Gravação</h3>
+        <p class="err" id="recUnsupported" hidden>O navegador do celular-câmera não grava. Atualize o Chrome nele.</p>
+        <label class="switch"><span>Gravar o tempo todo</span><input type="checkbox" id="sRecord"><i></i></label>
+        <label class="field">Guardar gravação contínua por
+          <select id="sKeep">
+            <option value="6">6 horas</option><option value="12">12 horas</option><option value="24">24 horas</option>
+            <option value="48">2 dias</option><option value="72">3 dias</option><option value="168">7 dias</option><option value="720">30 dias</option>
+          </select>
+        </label>
+        <label class="field">Guardar trechos com movimento por
+          <select id="sMotionDays">
+            <option value="1">1 dia</option><option value="3">3 dias</option><option value="7">7 dias</option><option value="14">14 dias</option><option value="30">30 dias</option>
+          </select>
+        </label>
+        <label class="field">Espaço máximo no celular-câmera
+          <select id="sMaxGB">
+            <option value="0">Automático (usa o espaço livre)</option>
+            <option value="2">2 GB</option><option value="4">4 GB</option><option value="8">8 GB</option><option value="16">16 GB</option><option value="32">32 GB</option>
+          </select>
+        </label>
+        <p class="hint">Quando o espaço acaba, o mais antigo é apagado primeiro, preservando os trechos com movimento.</p>
+      </section>
+
+      <section class="card">
+        <h3>Detecção</h3>
+        <label class="field">Movimento
+          <select id="sMotion"><option value="off">Desligado</option><option value="low">Pouco sensível</option><option value="med">Normal</option><option value="high">Muito sensível</option></select>
+        </label>
+        <label class="field">Barulho
+          <select id="sSound"><option value="off">Desligado</option><option value="low">Pouco sensível</option><option value="med">Normal</option><option value="high">Muito sensível</option></select>
+        </label>
+      </section>
+
+      <section class="card">
+        <h3>Alertas no seu celular</h3>
+        <ol class="steps">
+          <li>Instale o app gratuito <b>ntfy</b> (App Store / Play Store).</li>
+          <li>No ntfy, toque em <b>+</b> e assine este tópico:</li>
+        </ol>
+        <div class="topic"><code id="sTopic">—</code><button id="sCopyTopic" class="btn small">Copiar</button></div>
+        <a id="sTopicLink" class="hint" target="_blank" rel="noopener">Abrir o tópico no navegador</a>
+        <label class="switch"><span>Movimento (só com alarme armado)</span><input type="checkbox" id="sAMotion"><i></i></label>
+        <label class="switch"><span>Barulho (só com alarme armado)</span><input type="checkbox" id="sASound"><i></i></label>
+        <label class="switch"><span>Falta de energia e bateria fraca<small>Sempre ativo, mesmo desarmado</small></span><input type="checkbox" id="sAPower"><i></i></label>
+        <button id="sTest" class="btn">Enviar alerta de teste</button>
+        <p class="hint">Os alertas passam pelo serviço público ntfy.sh. O tópico é aleatório; só quem souber o nome recebe.</p>
+      </section>
+
+      <section class="card">
+        <h3>Saúde da câmera</h3>
+        <dl class="healthList" id="setHealth"></dl>
+      </section>
+
+      <section class="card">
+        <h3>Histórico de conexão</h3>
+        <p class="hint">Cada queda e o motivo, da câmera e deste aparelho. Mande um print disto se o vídeo ficar caindo.</p>
+        <ol class="netlog" id="setNetLog"></ol>
+      </section>
+
+      <button id="sRemove" class="btn ghost danger">Remover esta câmera deste aparelho</button>
+      <button id="sReset" class="btn ghost danger">Resetar tudo neste aparelho</button>
+      <p class="hint" style="text-align:center"><a class="appVer" target="_blank" rel="noopener"></a></p>
+    </div>
+
+    <nav class="tabbar">
+      <button data-tab="live" class="on"><i>◉</i>Ao vivo</button>
+      <button data-tab="rec"><i>◷</i>Gravações</button>
+      <button data-tab="events"><i>⚑</i>Eventos</button>
+      <button data-tab="settings"><i>⚙</i>Ajustes</button>
+    </nav>
+  </div>
+</section>
+
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>
